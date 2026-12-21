@@ -1,0 +1,49 @@
+line_item,category,component,quantity,unit,unit_cost,cost_today,useful_life,years_left,useful_life_printed,remaining_life_printed,notes
+1.060,Exterior Building,"Balconies, Concrete, Repairs and Waterproof Coating Applications",4800,Square Feet,13.0,62400,6,4,8 to 12,4,life = schedule interval 6 (printed '8 to 12')
+1.180,Exterior Building,"Doors, Garage and Walkway",32,Each,800.0,25600,20,17,to 20,17,life = printed upper limit 20 (approved 2026-12-21)
+1.105,Exterior Building,"Railings, Aluminum, Replacement",4600,Linear Feet,58.0,266800,50,28,to 50,28,life = printed upper limit 50 (approved 2026-12-21)
+1.460,Exterior Building,"Roofs, Metal (Includes Parapet Walls)",400,Squares,2300.0,920000,30,16,to 30,16,life = printed upper limit 30 (approved 2026-12-21)
+1.500,Exterior Building,"Roof, Modified Bitumen",44000,Square Feet,15.0,660000,20,6,15 to 20,6,life = schedule interval 20 (printed '15 to 20')
+1.590,Exterior Building,Vent Covers,700,Each,27.0,18900,20,11,15 to 20,11,life = printed upper limit 20 (approved 2026-12-21)
+1.655,Exterior Building,"Walkways, Capital Repairs and Waterproof Coating Applications",9600,Square Feet,8.0,76800,8,4,8 to 12,4,life = schedule interval 8 (printed '8 to 12')
+1.860,Exterior Building,"Walls, Stucco, Paint Finishes and Capital Repairs",230000,Square Feet,2.7,621000,6,1,5 to 7,1,life = schedule interval 6 (printed '5 to 7')
+2.100,Interior Building,Elevator Cab Finishes,3,Each,20000.0,60000,20,8,to 15,8,life = schedule interval 20 (printed 'to 15')
+2.200,Interior Building,"Floor Coverings, Carpet",6200,Square Yards,60.0,372000,10,8,8 to 12,8,life = schedule interval 10 (printed '8 to 12')
+2.560,Interior Building,Light Fixtures,660,Each,150.0,99000,10,8,to 30,8,life = schedule interval 10 (printed 'to 30')
+2.800,Interior Building,"Paint Finishes, Hallways",170000,Square Feet,2.8,476000,10,8,6 to 10,8,life = schedule interval 10 (printed '6 to 10')
+3.020,Building Services,Air Handling and Condensing Units (2015),4,Each,7000.0,28000,15,7,12 to 18,7,life = schedule interval 15 (printed '12 to 18')
+3.030,Building Services,Air Handling and Condensing Units (2020),2,Each,7000.0,14000,15,12,12 to 18,12,life = schedule interval 15 (printed '12 to 18')
+3.040,Building Services,"Air Handling and Condensing Units (Remaining), Phased - phase 1",6,Each,7000.0,44310,15,2,to 20,2 to 4,"Phased item split by schedule; printed life 'to 20', printed remaining '2 to 4'; life = schedule interval 15; per-phase qty 6 x $7,000 = $42,000 but printed per-phase cost is $44,310 (19 units / 3 phases); 3 x 44,310 = 132,930 vs printed total 133,000"
+3.040,Building Services,"Air Handling and Condensing Units (Remaining), Phased - phase 2",6,Each,7000.0,44310,15,3,to 20,2 to 4,"Phased item split by schedule; printed life 'to 20', printed remaining '2 to 4'; life = schedule interval 15; per-phase qty 6 x $7,000 = $42,000 but printed per-phase cost is $44,310 (19 units / 3 phases); 3 x 44,310 = 132,930 vs printed total 133,000"
+3.040,Building Services,"Air Handling and Condensing Units (Remaining), Phased - phase 3",6,Each,7000.0,44310,15,4,to 20,2 to 4,"Phased item split by schedule; printed life 'to 20', printed remaining '2 to 4'; life = schedule interval 15; per-phase qty 6 x $7,000 = $42,000 but printed per-phase cost is $44,310 (19 units / 3 phases); 3 x 44,310 = 132,930 vs printed total 133,000"
+3.360,Building Services,"Elevators, Traction, Controls and Equipment",3,Each,155000.0,465000,35,18,to 35,18,life = printed upper limit 35 (approved 2026-12-21)
+3.440,Building Services,"Generator, Emergency, 345-kW (Includes Transfer Switch)",1,Each,128500.0,128500,35,11,25 to 35,11,life = printed upper limit 35 (approved 2026-12-21)
+3.560,Building Services,"Life Safety System, Control Panel and Emergency Devices",1,Allowance,21000.0,21000,25,15,to 25,15,life = printed upper limit 25 (approved 2026-12-21)
+3.700,Building Services,"Pumps, Domestic Cold Water, 10-HP",2,Each,13500.0,27000,20,5,to 20,5,life = schedule interval 20 (printed 'to 20')
+3.701,Building Services,"Pump, Domestic Cold Water, 7.5-HP",1,Each,8500.0,8500,20,5,to 20,5,life = schedule interval 20 (printed 'to 20')
+3.810,Building Services,"Security System, Door Entry",14,Each,3150.0,44100,10,6,15 to 20,6,life = schedule interval 10 (printed '15 to 20')
+3.820,Building Services,"Security System, Surveillance, Phased - phase 1",1,Allowance,53500.0,53500,12,1,to 15,1 to 7,"Phased item split by schedule; printed life 'to 15', printed remaining '1 to 7'; life = schedule interval 12"
+3.820,Building Services,"Security System, Surveillance, Phased - phase 2",1,Allowance,53500.0,53500,12,7,to 15,1 to 7,"Phased item split by schedule; printed life 'to 15', printed remaining '1 to 7'; life = schedule interval 12"
+5.155,Clubhouse and Office,"Exercise Equipment, Cardiovascular, Treadmills",3,Each,3700.0,11100,6,1,15 to 20,1,life = schedule interval 6 (printed '15 to 20')
+5.160,Clubhouse and Office,"Exercise Equipment, Cardiovascular, Remaining",1,Allowance,42000.0,42000,6,1,4 to 6,1,life = schedule interval 6 (printed '4 to 6')
+5.165,Clubhouse and Office,"Exercise Equipment, Strength Training",1,Allowance,34000.0,34000,15,1,to 15,1,life = schedule interval 15 (printed 'to 15')
+5.200,Clubhouse and Office,"Floor Coverings, Carpet (Clubhouse)",300,Square Yards,60.0,18000,10,7,12 to 18,7,life = schedule interval 10 (printed '12 to 18')
+5.240,Clubhouse and Office,"Floor Coverings, Tile",115,Square Yards,150.0,17250,20,16,to 20,16,life = printed upper limit 20 (approved 2026-12-21)
+5.420,Clubhouse and Office,"Floor Coverings, Wood",300,Square Yards,145.0,43500,20,16,to 10,16,life 20 chosen (printed 'to 10' is shorter than 16 years left); fits the report schedule (approved 2026-12-21)
+5.450,Clubhouse and Office,Furnishings and Equipment,1,Allowance,105000.0,105000,10,6,varies,6,life = schedule interval 10 (printed 'varies')
+5.800,Clubhouse and Office,Paint Finishes,28000,Square Feet,2.8,78400,10,6,to 35,6,life = schedule interval 10 (printed 'to 35')
+6.200,Pool,"Deck, Pavers (Includes Fountain and Sitting Area)",10000,Square Feet,8.5,85000,25,11,to 25,11,life = printed upper limit 25 (approved 2026-12-21)
+6.500,Pool,Furniture,1,Allowance,37000.0,37000,12,1,to 12,1,life = schedule interval 12 (printed 'to 12')
+6.600,Pool,"Mechanical Equipment, Phased - phase 1",1,Allowance,16000.0,16000,14,0,to 15,0 to 7,"Phased item split by schedule; printed life 'to 15', printed remaining '0 to 7'; life = schedule interval 14"
+6.600,Pool,"Mechanical Equipment, Phased - phase 2",1,Allowance,16000.0,16000,14,7,to 15,0 to 7,"Phased item split by schedule; printed life 'to 15', printed remaining '0 to 7'; life = schedule interval 14"
+6.800,Pool,"Pool Finish, Plaster",1500,Square Feet,16.0,24000,12,2,to 15,2,life = schedule interval 12 (printed 'to 15')
+6.900,Pool,"Structure, Total Replacement",1500,Square Feet,260.0,390000,60,40,to 60,40,life = printed upper limit 60 (approved 2026-12-21)
+7.300,Garage,"Concrete, Coatings, Corrosion Inhibitor, Floors One Through Seven",200000,Square Feet,1.1,220000,5,1,4 to 6,1,life = schedule interval 5 (printed '4 to 6')
+7.340,Garage,"Concrete, Coatings, Traffic Deck, Floor Eight",30000,Square Feet,3.6,108000,5,1,to 90,1,life = schedule interval 5 (printed 'to 90')
+7.360,Garage,"Concrete, Inspections and Capital Repairs",230000,Square Feet,0.8,184000,20,6,15 to 20,6,life = schedule interval 20 (printed '15 to 20')
+7.400,Garage,Gates and Operators,2,Each,26522.5,53045,15,1,8 to 15,1,life = schedule interval 15 (printed '8 to 15')
+7.950,Garage,"Security Hut, Partial",1,Allowance,19096.0,19096,18,4,to 90,4 to 30+,life = schedule interval 18 (printed 'to 90'); printed remaining '4 to 30+'; years_left = first scheduled event
+8.100,Marina,"Bulkhead, Inspections and Capital Repairs",315,Linear Feet,159.0,50085,20,6,to 15,6,life = schedule interval 20 (printed 'to 15')
+8.800,Marina,"Light Fixtures, Concrete Bollards",14,Each,700.0,9800,35,21,to 35,21,life = printed upper limit 35 (approved 2026-12-21)
+8.950,Marina,"Pavers, Masonry",2520,Square Feet,7.0,17640,20,11,10 to 15,11,life 20 chosen (printed 10 to 15 would add a year-26 event the report does not show); fits the report schedule (approved 2026-12-21)
+9.000,Study,"Reserve Study Update with Site Visit, Partial",1,Allowance,4100.0,4100,30,2,2,2 to 30+,"printed life 2 but the report schedules one event in 30 years; life set to 30 to match (approved 2026-12-21); line number not printed, 9.000 assigned"

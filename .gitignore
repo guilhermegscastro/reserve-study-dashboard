@@ -1,0 +1,23 @@
+# Copyrighted or third-party source documents: never commit
+guidance/
+guidence/
+pictures/
+excel samples/
+data/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Streamlit secrets
+.streamlit/secrets.toml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
