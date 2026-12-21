@@ -145,6 +145,11 @@ def _nice_step(span: float, n: int = 5) -> float:
     return 10 * mag
 
 
+def _money(v: float) -> str:
+    v = round(float(v))
+    return f"-${abs(v):,.0f}" if v < 0 else f"${v:,.0f}"
+
+
 def _money_short(v: float) -> str:
     a = abs(v)
     if a >= 1e6:
@@ -218,8 +223,8 @@ def pdf_summary(
     pdf.set_font("Helvetica", "B", 11)
     pdf.cell(tw, 6, "Funding plans (cash flow method)", new_x="LEFT", new_y="NEXT")
     marks = [y for y in (1, 10, 20, 30) if y <= a.years]
-    head = ["Plan", "Year 1 contribution", "Tightest year", "Lowest balance"] + [f"% funded yr {y}" for y in marks] + ["Check"]
-    widths = [50, 27, 22, 24] + [16] * len(marks) + [14]
+    head = ["Plan", "Year 1 ($)", "Tightest yr", "Lowest ($)"] + [f"Yr {y}" for y in marks] + ["Check"]
+    widths = [44, 24, 22, 24] + [14] * len(marks) + [14]
     scale = tw / sum(widths)
     widths = [w * scale for w in widths]
     pdf.set_font("Helvetica", "B", 8)
@@ -238,9 +243,9 @@ def pdf_summary(
         pdf.set_text_color(*_INK)
         cells = [
             _latin1(name)[:42],
-            f"${r.contribution_year1:,.0f}",
+            _money(r.contribution_year1),
             _year_label(r.tightest_year, r.table) if r.tightest_year else "none",
-            f"${r.lowest_balance:,.0f}",
+            _money(r.lowest_balance),
         ] + [f"{r.percent_funded_in(y):.1%}" for y in marks] + ["passed" if r.check_passed else "FAILED"]
         for j, (c, w) in enumerate(zip(cells, widths)):
             if j == len(cells) - 1:
@@ -252,7 +257,8 @@ def pdf_summary(
     pdf.set_font("Helvetica", "", 8)
     pdf.set_text_color(*_MUTED)
     lines = [f"{name}: {r.target.description}" for name, r in results.items()]
-    pdf.multi_cell(tw, 4, _latin1("Targets - " + "; ".join(lines) + ". Percent funded is measured at fiscal year end."))
+    pdf.multi_cell(tw, 4, _latin1("Yr columns: percent funded at the end of that projection year. Targets - "
+                                  + "; ".join(lines) + "."))
 
     # Chart: ending balance of each plan
     cy = max(left_bottom, pdf.get_y()) + 6
@@ -282,7 +288,8 @@ def _balance_chart(pdf: FPDF, x: float, y: float, w: float, h: float, results: d
     h -= 9
     tables = [r.table for r in results.values()]
     vals = pd.concat([t["ending_balance"] for t in tables])
-    lo, hi = min(0.0, float(vals.min())), float(vals.max())
+    vmin = float(vals.min())
+    lo, hi = (vmin if vmin < -0.5 else 0.0), float(vals.max())
     step = _nice_step(hi - lo if hi > lo else 1.0)
     lo = math.floor(lo / step) * step
     hi = math.ceil(hi / step) * step

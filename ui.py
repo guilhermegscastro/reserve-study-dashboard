@@ -283,14 +283,14 @@ def export_section(single: tuple[str, engine.PlanResult] | None = None) -> None:
 # Page: Components
 # --------------------------------------------------------------------------
 COLUMN_LABELS = {
-    "line_item": st.column_config.TextColumn("Line", width="small"),
-    "component": st.column_config.TextColumn("Component", width="large", required=True, pinned=True),
+    "component": st.column_config.TextColumn("Component", width="medium", required=True),
     "quantity": st.column_config.NumberColumn("Quantity", format="%,.0f"),
     "unit": st.column_config.TextColumn("Unit"),
     "unit_cost": st.column_config.NumberColumn("Unit cost ($)", format="$%,.2f", min_value=0),
     "cost_today": st.column_config.NumberColumn("Cost today ($)", format="$%,d", required=True),
     "useful_life": st.column_config.NumberColumn("Useful life (yr)", format="%d", required=True),
     "years_left": st.column_config.NumberColumn("Years left (yr)", format="%d", required=True),
+    "line_item": st.column_config.TextColumn("Line", width="small"),
     "useful_life_printed": st.column_config.TextColumn("Life as printed", disabled=True),
     "remaining_life_printed": st.column_config.TextColumn("Remaining as printed", disabled=True),
     "category": st.column_config.TextColumn("Category"),
@@ -437,14 +437,20 @@ def page_compare() -> None:
     stop_if_invalid()
     results = all_results()
     summary = report.summary_table(results, A.years)
+    summary = summary.rename(columns=lambda c: c.replace("Funded, year ", "Yr ").replace("Lowest balance year", "Lowest yr")
+                             .replace("Year 1 contribution", "Year 1 contrib."))
+    summary = summary.rename(columns={"Tightest year": "Tightest yr"})
+    targets_text = "; ".join(f"**{p}**: {t}" for p, t in zip(summary["Plan"], summary["Target"]))
+    summary = summary.drop(columns=["Target"])
     cfg = {}
     for col in summary.columns:
         if "($)" in col:
             summary[col] = summary[col].round(0)
             cfg[col] = st.column_config.NumberColumn(col, format="$%,d")
         elif "(%)" in col:
-            cfg[col] = st.column_config.NumberColumn(col, format="%.1f%%")
+            cfg[col] = st.column_config.NumberColumn(col, format="%.1f%%", width="small")
     st.dataframe(summary, hide_index=True, column_config=cfg, width="stretch")
+    st.caption(f"Targets: {targets_text}. Yr columns show percent funded at the end of that projection year.")
 
     st.subheader("Reserve balance at year end ($)")
     st.plotly_chart(charts.compare_balance_chart({n: r.table for n, r in results.items()}),
