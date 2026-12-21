@@ -49,6 +49,8 @@ def summary_table(results: dict[str, engine.PlanResult], years: int) -> pd.DataF
             "Plan": name,
             "Target": r.target.description,
             "Year 1 contribution ($)": r.contribution_year1,
+            f"Total contributions, years 1-{years} ($)": r.total_contributions,
+            f"Total interest, years 1-{years} ($)": r.total_interest,
             "Tightest year": _year_label(r.tightest_year, t) if r.tightest_year else "none",
             "Lowest balance ($)": r.lowest_balance,
             "Lowest balance year": _year_label(r.lowest_balance_year, t),
@@ -223,8 +225,8 @@ def pdf_summary(
     pdf.set_font("Helvetica", "B", 11)
     pdf.cell(tw, 6, "Funding plans (cash flow method)", new_x="LEFT", new_y="NEXT")
     marks = [y for y in (1, 10, 20, 30) if y <= a.years]
-    head = ["Plan", "Year 1 ($)", "Tightest yr", "Lowest ($)"] + [f"Yr {y}" for y in marks] + ["Check"]
-    widths = [44, 24, 22, 24] + [14] * len(marks) + [14]
+    head = ["Plan", "Year 1 ($)", "Total ($)", "Tightest yr", "Lowest ($)"] + [f"Yr {y}" for y in marks] + ["Check"]
+    widths = [34, 21, 24, 20, 21] + [15] * len(marks) + [13]
     scale = tw / sum(widths)
     widths = [w * scale for w in widths]
     pdf.set_font("Helvetica", "B", 8)
@@ -244,6 +246,7 @@ def pdf_summary(
         cells = [
             _latin1(name)[:42],
             _money(r.contribution_year1),
+            _money(r.total_contributions),
             _year_label(r.tightest_year, r.table) if r.tightest_year else "none",
             _money(r.lowest_balance),
         ] + [f"{r.percent_funded_in(y):.1%}" for y in marks] + ["passed" if r.check_passed else "FAILED"]
@@ -257,7 +260,8 @@ def pdf_summary(
     pdf.set_font("Helvetica", "", 8)
     pdf.set_text_color(*_MUTED)
     lines = [f"{name}: {r.target.description}" for name, r in results.items()]
-    pdf.multi_cell(tw, 4, _latin1("Yr columns: percent funded at the end of that projection year. Targets - "
+    pdf.multi_cell(tw, 4, _latin1(f"Total: contributions over years 1-{a.years}, nominal dollars (not discounted). "
+                                  "Yr columns: percent funded at the end of that projection year. Targets - "
                                   + "; ".join(lines) + "."))
 
     # Chart: ending balance of each plan

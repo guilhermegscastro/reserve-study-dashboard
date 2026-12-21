@@ -32,9 +32,11 @@ fund and recommends contributions. This app covers the financial part:
 - **Notes:** the method, the disclosures, the limits and the references.
 - **Export:** the year-by-year tables as Excel, and a one-page PDF summary.
 
-Each plan page shows the year 1 contribution, the **tightest year** (the year that sets the
-contribution), percent funded today, the lowest balance, and a **check status** that confirms the
-target is met in every year.
+Each plan page shows the year 1 contribution, the **total contributions** over the study (nominal
+dollars), the **tightest year** (the year that sets the contribution), percent funded today, the lowest
+balance, and a **check status** that confirms the target is met in every year. The Compare page and
+the exports add total interest earned; the totals reconcile as starting balance + contributions +
+interest - spending = final balance.
 
 ## Method
 
@@ -86,6 +88,12 @@ only `T_y` changes:
 | **Sample Waterfront Condominium** (`data/components.csv`) | 48 components adapted from a *published sample* reserve study, whose unit costs are illustrative. The transcription was checked against the source's printed yearly expenditure totals: all 31 years match within $1. See [docs/data_source.md](docs/data_source.md). |
 | **Harbor View Condominium** (`tests/fixtures/harbor_view.csv`) | An invented 9-component fixture used by the tests. |
 
+You can also start a **new dataset** from the Dataset list, enter components by hand (or paste them
+from Excel) and save it from the Components page. Saved datasets go to `data/user/` (one CSV of
+components plus a JSON of the sidebar assumptions) and reappear in the list next time. That folder is
+git-ignored because it may hold a real association's data. Any dataset can be deleted; the two built-in
+ones are only hidden (their files are used by the tests) and can be restored.
+
 Source documents (the sample report PDF and the CAI guide) are git-ignored and never published.
 
 ## How to run
@@ -114,7 +122,7 @@ Components page, and switch pages from the top bar. Light and dark modes both wo
 python -m pytest
 ```
 
-63 tests:
+76 tests:
 
 - **Engine** (`tests/test_engine.py`), against the Harbor View fixture:
   - Total cost $1,944,000, FFB today $1,469,202 and 20.4% funded.
@@ -122,12 +130,15 @@ python -m pytest
   - Baseline $151,188; $100k cushion $166,279 with tightest year 6; 30% threshold $206,590.
   - Full funding by year 10: $214,466.
   - For every plan: the target is met in every year, $1 less breaks it, and the balance equals `A_y + c1 * B_y`.
+  - Totals: contributions equal the geometric-series sum, and start + contributions + interest - spending
+    equals the final balance.
 - **Independent check** (`tests/reference_model.py`): a separately written loop model finds each
   contribution by bisection. It matches the direct solve to within $0.01.
 - **CAI example**: the one-year FFB projection from the CAI guide (Fig. 5) is reproduced for every
   component not replaced that year.
 - **Validation, exports and charts**: input messages, the Excel sheets, a one-page PDF, and one y-axis per chart.
-- **App smoke tests** (`tests/test_app.py`): every page renders for both datasets.
+- **App** (`tests/test_app.py`): every page renders for each dataset; saving, reopening and deleting a
+  dataset (in a temporary folder); built-in datasets hidden and restored.
 
 ## Project structure
 

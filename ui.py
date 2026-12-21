@@ -259,7 +259,8 @@ def setup() -> None:
     .rs-sub {opacity: .72; margin: 0 0 .9rem 0; font-size: .95rem;}
     .rs-banner {border-left: 3px solid #8c8c8c; background: rgba(140,140,140,.10); padding: .55rem .85rem;
                 border-radius: 6px; font-size: .86rem; margin: 0 0 1.1rem 0; line-height: 1.45;}
-    .rs-tiles {display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: .2rem 0 .6rem 0;}
+    .rs-tiles {display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px;
+               margin: .2rem 0 .6rem 0;}
     .rs-tile {border: 1px solid rgba(140,140,140,.30); border-radius: 10px; padding: .75rem .9rem;
               background: rgba(140,140,140,.05);}
     .rs-tile .lab {font-size: .78rem; opacity: .72;}
@@ -267,7 +268,7 @@ def setup() -> None:
                    font-variant-numeric: tabular-nums;}
     .rs-tile .sub {font-size: .78rem; opacity: .65; margin-top: .1rem;}
     .rs-pass {color: #0a9a22;} .rs-fail {color: #dc3c3d;}
-    @media (max-width: 1000px) {.rs-tiles {grid-template-columns: repeat(2, minmax(0, 1fr));}}
+    @media (max-width: 1000px) {.rs-tiles {grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr));}}
     </style>
     """,
         unsafe_allow_html=True,
@@ -582,11 +583,13 @@ def plan_page(key: str) -> None:
 
     res = engine.solve_plan(ss.components, A, t)
     tab = res.table
-    status_sub = (f"target met in all {A.years} years; balance = A + c1 x B"
+    status_sub = (f"target met in all {A.years} years"
                   if res.check_passed else "see details below")
     tiles([
         ("Year 1 contribution", money(res.contribution_year1),
          f"then +{A.contribution_increase:.1%} per year", None),
+        ("Total contributions", money(res.total_contributions),
+         f"years 1–{A.years}, nominal $", None),
         ("Tightest year", year_label(res.tightest_year).split(" (")[0] if res.tightest_year else "none",
          f"FY {A.first_calendar_year - 1 + res.tightest_year} sets the contribution" if res.tightest_year
          else "no contribution needed", None),
@@ -653,9 +656,12 @@ def page_compare() -> None:
     summary = report.summary_table(results, A.years)
     summary = summary.rename(columns=lambda c: c.replace("Funded, year ", "Yr ").replace("Lowest balance year", "Lowest yr")
                              .replace("Year 1 contribution", "Year 1 contrib."))
-    summary = summary.rename(columns={"Tightest year": "Tightest yr"})
+    summary = summary.rename(columns={"Tightest year": "Tightest yr",
+                                      f"Total contributions, years 1-{A.years} ($)": "Total contrib. ($)",
+                                      f"Total interest, years 1-{A.years} ($)": "Total interest ($)",
+                                      "Lowest balance ($)": "Lowest ($)"})
     targets_text = "; ".join(f"**{p}**: {t}" for p, t in zip(summary["Plan"], summary["Target"]))
-    summary = summary.drop(columns=["Target"])
+    summary = summary.drop(columns=["Target", "Lowest yr"])  # lowest-balance year: on plan pages and in Excel
     cfg = {}
     for col in summary.columns:
         if "($)" in col:
@@ -663,8 +669,11 @@ def page_compare() -> None:
             cfg[col] = st.column_config.NumberColumn(col, format="$%,d")
         elif "(%)" in col:
             cfg[col] = st.column_config.NumberColumn(col, format="%.1f%%", width="small")
+        elif col in ("Tightest yr", "Lowest yr", "Check"):
+            cfg[col] = st.column_config.TextColumn(col, width="small")
     st.dataframe(summary, hide_index=True, column_config=cfg, width="stretch")
-    st.caption(f"Targets: {targets_text}. Yr columns show percent funded at the end of that projection year.")
+    st.caption(f"Targets: {targets_text}. Totals cover years 1–{A.years} in nominal dollars (not discounted). "
+               f"Yr columns show percent funded at the end of that projection year.")
 
     st.subheader("Reserve balance at year end ($)")
     st.plotly_chart(charts.compare_balance_chart({n: r.table for n, r in results.items()}),

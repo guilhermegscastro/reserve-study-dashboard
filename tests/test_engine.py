@@ -247,3 +247,18 @@ def test_project_components_csv_is_valid():
     df = pd.read_csv(ROOT / "data" / "components.csv")
     assert engine.validate_components(df) == []
     assert len(df) == 48
+
+
+@pytest.mark.parametrize("target", [
+    engine.Target("baseline"), engine.Target("cushion", cushion=100_000),
+    engine.Target("threshold", min_percent=0.30), engine.Target("full", full_funding_year=10),
+])
+def test_totals_reconcile_with_final_balance(harbor_view, hv_assumptions, target):
+    """start + contributions + interest - spending = final balance (nominal dollars)."""
+    r = engine.solve_plan(harbor_view, hv_assumptions, target)
+    final = r.table["ending_balance"].iloc[-1]
+    assert hv_assumptions.starting_balance + r.total_contributions + r.total_interest - r.total_spending \
+        == pytest.approx(final, abs=0.01)
+    # contributions grow geometrically: c1 * ((1+g)^N - 1) / g
+    g, n = hv_assumptions.contribution_increase, hv_assumptions.years
+    assert r.total_contributions == pytest.approx(r.contribution_year1 * ((1 + g) ** n - 1) / g, abs=0.01)

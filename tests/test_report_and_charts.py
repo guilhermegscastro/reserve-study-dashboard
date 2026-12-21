@@ -44,6 +44,9 @@ def test_summary_table_values(results):
     assert s.loc[1, "Year 1 contribution ($)"] == pytest.approx(166_279, abs=1)
     assert s.loc[1, "Tightest year"] == "6"
     assert {"Funded, year 1 (%)", "Funded, year 30 (%)"} <= set(s.columns)
+    assert list(s.columns[2:5]) == ["Year 1 contribution ($)", "Total contributions, years 1-30 ($)",
+                                    "Total interest, years 1-30 ($)"]
+    assert s.loc[0, "Total contributions, years 1-30 ($)"] == pytest.approx(151_188.23 * (1.03**30 - 1) / 0.03, abs=1)
     assert (s["Check"] == "passed").all()
 
 

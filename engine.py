@@ -376,6 +376,24 @@ class PlanResult:
         t = self.table
         return float(t.loc[t["year"] == year, "percent_funded"].iloc[0]) if year in set(t["year"]) else float("nan")
 
+    # Totals over years 1..N in nominal (as-paid) dollars: dollars of different
+    # years are added without discounting. They satisfy
+    # starting balance + contributions + interest - spending = final balance.
+    def _total(self, col: str) -> float:
+        return float(self.table.loc[self.table["year"] >= 1, col].sum())
+
+    @property
+    def total_contributions(self) -> float:
+        return self._total("contribution")
+
+    @property
+    def total_interest(self) -> float:
+        return self._total("interest")
+
+    @property
+    def total_spending(self) -> float:
+        return self._total("spending")
+
 
 def solve_plan(df: pd.DataFrame, a: Assumptions, target: Target) -> PlanResult:
     """Solve one plan. All plans share this function; only the target differs."""
