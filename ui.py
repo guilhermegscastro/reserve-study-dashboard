@@ -4,6 +4,9 @@ Educational model, not a certified reserve study."""
 
 from __future__ import annotations
 
+import json
+import os
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -40,19 +43,139 @@ WIDGET_KEYS = [
     "starting_balance", "inflation", "interest", "contribution_increase", "years", "first_year",
     "cushion", "goal_type", "min_percent", "full_funding_year",
 ]
+NEW_DATASET = "New dataset (blank)"
+# Assumptions a blank dataset starts with (all editable in the sidebar).
+DEFAULT_SETTINGS = dict(
+    starting_balance=0, inflation=3.0, interest=1.0, contribution_increase=3.0, years=30,
+    first_year=date.today().year + 1, cushion=100_000, goal_type="Full funding by a target year",
+    min_percent=30.0, full_funding_year=20,
+)
+BLANK_COLUMNS = {
+    "line_item": "object", "category": "object", "component": "object", "quantity": "float64",
+    "unit": "object", "unit_cost": "float64", "cost_today": "float64", "useful_life": "float64",
+    "years_left": "float64", "notes": "object",
+}
+_BAD_NAME_CHARS = set('<>:"/\\|?*')
 
 ss = st.session_state
 
 
+# --------------------------------------------------------------------------
+# User datasets: one CSV (components) + one JSON (sidebar settings) per dataset,
+# saved in data/user/ (git-ignored: it may hold a real association's data).
+# --------------------------------------------------------------------------
+def user_dir() -> Path:
+    return Path(os.environ.get("RESERVE_DASHBOARD_USER_DIR", ROOT / "data" / "user"))
+
+
+def user_datasets() -> list[str]:
+    d = user_dir()
+    return sorted((p.stem for p in d.glob("*.csv")), key=str.lower) if d.is_dir() else []
+
+
+def dataset_options() -> list[str]:
+    return list(DATASETS) + user_datasets() + [NEW_DATASET]
+
+
+def is_user_dataset(name: str) -> bool:
+    return name not in DATASETS and name != NEW_DATASET
+
+
+def dataset_name_error(name: str) -> str | None:
+    if not name:
+        return "Type a name for the dataset."
+    if name in DATASETS or name == NEW_DATASET:
+        return f"\"{name}\" is a built-in name. Pick another name."
+    if any(ch in _BAD_NAME_CHARS for ch in name) or name.endswith((".", " ")) or len(name) > 80:
+        return 'Names cannot contain < > : " / \\ | ? *, end with a dot or space, or exceed 80 characters.'
+    return None
+
+
+def save_dataset(name: str, components: pd.DataFrame, settings: dict) -> Path:
+    """Write <name>.csv and <name>.json to the user folder; return the CSV path."""
+    err = dataset_name_error(name)
+    if err:
+        raise ValueError(err)
+    d = user_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    csv_path = d / f"{name}.csv"
+    components.to_csv(csv_path, index=False)
+    clean = {k: (v.item() if hasattr(v, "item") else v) for k, v in settings.items() if k in WIDGET_KEYS}
+    (d / f"{name}.json").write_text(json.dumps(clean, indent=2), encoding="utf-8")
+    return csv_path
+
+
+def delete_dataset(name: str) -> None:
+    for ext in (".csv", ".json"):
+        (user_dir() / f"{name}{ext}").unlink(missing_ok=True)
+
+
+def _user_settings(name: str) -> dict:
+    out = dict(DEFAULT_SETTINGS)
+    p = user_dir() / f"{name}.json"
+    if p.exists():
+        try:
+            saved = json.loads(p.read_text(encoding="utf-8"))
+            out.update({k: v for k, v in saved.items() if k in WIDGET_KEYS})
+        except (ValueError, OSError):
+            pass  # unreadable settings: fall back to defaults, keep the components
+    try:  # widgets need exact types: whole dollars and years as int, rates as float
+        for k in ("starting_balance", "cushion", "years", "first_year", "full_funding_year"):
+            out[k] = int(round(float(out[k])))
+        for k in ("inflation", "interest", "contribution_increase", "min_percent"):
+            out[k] = float(out[k])
+    except (TypeError, ValueError):
+        out = dict(DEFAULT_SETTINGS)
+    if out["goal_type"] not in GOAL_TYPES:
+        out["goal_type"] = DEFAULT_SETTINGS["goal_type"]
+    return out
+
+
+def blank_components() -> pd.DataFrame:
+    return pd.DataFrame({c: pd.Series(dtype=t) for c, t in BLANK_COLUMNS.items()})
+
+
 def load_dataset(name: str) -> None:
-    spec = DATASETS[name]
+    if name in DATASETS:
+        spec = DATASETS[name]
+        df = pd.read_csv(spec["path"], dtype={"line_item": str})
+    elif name == NEW_DATASET:
+        spec, df = DEFAULT_SETTINGS, blank_components()
+    else:
+        spec = _user_settings(name)
+        df = pd.read_csv(user_dir() / f"{name}.csv", dtype={"line_item": str})
     for k in WIDGET_KEYS:
         ss[k] = spec[k]
-    df = pd.read_csv(spec["path"], dtype={"line_item": str})
     ss.components = df
     ss.editor_base = df
     ss.editor_version = ss.get("editor_version", 0) + 1
     ss.loaded_dataset = name
+    ss.save_name = name if is_user_dataset(name) else ""
+
+
+def on_save() -> None:
+    name = str(ss.get("save_name", "")).strip()
+    err = dataset_name_error(name)
+    if not err and name in user_datasets() and name != ss.dataset:
+        err = f"A saved dataset named \"{name}\" already exists. Open it from the Dataset list, or pick another name."
+    if err:
+        ss._flash = ("error", err)
+        return
+    save_dataset(name, ss.components, {k: ss[k] for k in WIDGET_KEYS})
+    replaced = name == ss.dataset
+    ss.dataset = name
+    ss.loaded_dataset = name  # already on screen: keep the editor and its edits
+    ss.save_name = name
+    ss._flash = ("success", f"{'Saved changes to' if replaced else 'Saved'} \"{name}\" "
+                            f"({len(ss.components)} components) in data/user/.")
+
+
+def on_delete() -> None:
+    name = ss.dataset
+    delete_dataset(name)
+    ss.dataset = next(iter(DATASETS))
+    load_dataset(ss.dataset)
+    ss._flash = ("success", f"Deleted \"{name}\".")
 
 
 def on_dataset_change() -> None:
@@ -65,7 +188,7 @@ def on_reset() -> None:
 
 def setup() -> None:
     """Run on every script run: state, styling, sidebar, current assumptions."""
-    if "dataset" not in ss:
+    if "dataset" not in ss or ss.dataset not in dataset_options():
         ss.dataset = next(iter(DATASETS))
     if ss.get("loaded_dataset") != ss.dataset:
         load_dataset(ss.dataset)
@@ -102,8 +225,9 @@ def setup() -> None:
     with st.sidebar:
         st.markdown("**Reserve Study Dashboard**")
         st.caption("Educational cash-flow model")
-        st.selectbox("Dataset", list(DATASETS), key="dataset", on_change=on_dataset_change)
-        st.caption(DATASETS[ss.dataset]["source"])
+        st.selectbox("Dataset", dataset_options(), key="dataset", on_change=on_dataset_change,
+                     help="Your saved datasets are listed after the two built-in ones. Choose "
+                          f"\"{NEW_DATASET}\" to start one; save it on the Components page.")
 
         st.markdown("##### Assumptions")
         st.number_input("Starting balance, end of year 0 ($)", step=10_000, format="%d", key="starting_balance",
@@ -302,6 +426,13 @@ def page_components() -> None:
     A, TARGETS = current()
     header("Components", "The component inventory and the global assumptions every plan shares. Edit any cell; "
            "all pages update immediately.")
+    flash = ss.pop("_flash", None)
+    if flash:
+        (st.success if flash[0] == "success" else st.error)(flash[1])
+    if ss.dataset == NEW_DATASET:
+        st.info("**New dataset.** Click the empty row of the table (or the + in its toolbar, top right) to add a "
+                "component, or copy rows from Excel and paste them into the first cell. Required for each row: Component, Cost today, Useful life and Years "
+                "left. Set the assumptions in the sidebar, then save the dataset at the bottom of this page.")
     summary = st.container()  # filled after the editor so it reflects this run's edits
 
     # A fresh editor (after visiting another page) starts from the latest edits.
@@ -342,6 +473,28 @@ def page_components() -> None:
                "component was replaced in year 0 and is already paid from the starting balance.")
     st.download_button("Download table (CSV)", ss.components.to_csv(index=False).encode(), "components.csv",
                        "text/csv", on_click="ignore")
+    save_section(errs)
+
+
+def save_section(errs: list[str]) -> None:
+    st.subheader("Save dataset")
+    st.caption("Saves the component table and the sidebar assumptions to data/user/ on this computer. Saved "
+               "datasets appear in the Dataset list next time you open the dashboard. The folder is excluded "
+               "from git, so your data is never committed.")
+    if "save_name" not in ss:  # widget state is dropped while another page is shown
+        ss.save_name = ss.dataset if is_user_dataset(ss.dataset) else ""
+    c1, c2, c3 = st.columns([2, 1, 1], vertical_alignment="bottom")
+    c1.text_input("Dataset name", key="save_name", max_chars=80, placeholder="e.g. Oak Ridge Townhomes")
+    label = "Save changes" if is_user_dataset(ss.dataset) and ss.get("save_name", "").strip() == ss.dataset \
+        else "Save as new dataset"
+    c2.button(label, on_click=on_save, type="primary", width="stretch")
+    if is_user_dataset(ss.dataset):
+        with c3.popover("Delete dataset", width="stretch"):
+            st.markdown(f"Delete **{ss.dataset}** and its saved file? This cannot be undone.")
+            st.button("Yes, delete it", on_click=on_delete, key="confirm_delete")
+    if errs:
+        st.caption("You can save now and finish later; the plans are calculated once the input problems "
+                   "above are fixed.")
 
 
 # --------------------------------------------------------------------------

@@ -21,3 +21,6 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Datasets saved from the app (may contain a real association's data): never commit
+data/user/
