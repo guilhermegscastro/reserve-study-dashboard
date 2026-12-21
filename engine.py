@@ -79,6 +79,19 @@ class Target:
     full_funding_year: int | None = None
 
     @property
+    def description(self) -> str:
+        """Short statement of the target, for tables."""
+        if self.kind == "baseline":
+            return "balance \u2265 $0 every year"
+        if self.kind == "cushion":
+            return f"balance \u2265 ${self.cushion:,.0f} every year"
+        if self.kind == "threshold":
+            return f"\u2265 {self.min_percent:.0%} funded every year"
+        if self.kind == "full":
+            return f"\u2265 $0, then 100% funded from year {self.full_funding_year}"
+        return self.kind
+
+    @property
     def label(self) -> str:
         if self.kind == "baseline":
             return "Baseline (balance >= $0)"
