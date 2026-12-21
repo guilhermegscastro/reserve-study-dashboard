@@ -259,11 +259,16 @@ def setup() -> None:
     .rs-sub {opacity: .72; margin: 0 0 .9rem 0; font-size: .95rem;}
     .rs-banner {border-left: 3px solid #8c8c8c; background: rgba(140,140,140,.10); padding: .55rem .85rem;
                 border-radius: 6px; font-size: .86rem; margin: 0 0 1.1rem 0; line-height: 1.45;}
-    .rs-tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+    /* one row of tiles; on narrow screens an even split (3 + 3, then 2 + 2 + 2), never a lone tile */
+    .rs-tiles-wrap {container-type: inline-size;}
+    .rs-tiles {display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px;
                margin: .2rem 0 .6rem 0;}
+    @container (max-width: 860px) {.rs-tiles {grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr));}}
+    @container (max-width: 480px) {.rs-tiles {grid-template-columns: repeat(2, minmax(0, 1fr));}
+                                   .rs-tile:last-child:nth-child(odd) {grid-column: span 2;}}
     /* each tile is a size container: the value shrinks with the tile instead of wrapping */
     .rs-tile {container-type: inline-size; min-width: 0;
-              border: 1px solid rgba(140,140,140,.30); border-radius: 10px; padding: .75rem .9rem;
+              border: 1px solid rgba(140,140,140,.30); border-radius: 10px; padding: .75rem .8rem;
               background: rgba(140,140,140,.05);}
     .rs-tile .lab {font-size: .78rem; opacity: .72;}
     .rs-tile .val {font-size: min(1.45rem, 15cqi); white-space: nowrap; font-weight: 600; line-height: 1.3; margin-top: .15rem;
@@ -381,7 +386,7 @@ def tiles(items: list[tuple[str, str, str, str | None]]) -> None:
         f"<div class='val {cls or ''}'>{val}</div><div class='sub'>{sub}</div></div>"
         for lab, val, sub, cls in items
     )
-    st.markdown(f"<div class='rs-tiles'>{html}</div>", unsafe_allow_html=True)
+    st.markdown(f"<div class='rs-tiles-wrap'><div class='rs-tiles'>{html}</div></div>", unsafe_allow_html=True)
 
 
 def stop_if_invalid() -> None:
