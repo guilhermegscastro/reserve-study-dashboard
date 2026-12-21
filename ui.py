@@ -73,12 +73,54 @@ def user_datasets() -> list[str]:
     return sorted((p.stem for p in d.glob("*.csv")), key=str.lower) if d.is_dir() else []
 
 
+# Built-in datasets are part of the project (the tests and README use their
+# files), so deleting one only hides it from the list; the files stay.
+def _hidden_file() -> Path:
+    return user_dir() / "hidden_builtins.txt"  # .txt: can never clash with a dataset's .csv/.json
+
+
+def hidden_builtins() -> list[str]:
+    p = _hidden_file()
+    if not p.exists():
+        return []
+    names = {ln.strip() for ln in p.read_text(encoding="utf-8").splitlines()}
+    return [n for n in DATASETS if n in names]
+
+
+def _write_hidden(names: list[str]) -> None:
+    p = _hidden_file()
+    if names:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text("\n".join(names) + "\n", encoding="utf-8")
+    else:
+        p.unlink(missing_ok=True)
+
+
 def dataset_options() -> list[str]:
-    return list(DATASETS) + user_datasets() + [NEW_DATASET]
+    hidden = hidden_builtins()
+    return [n for n in DATASETS if n not in hidden] + user_datasets() + [NEW_DATASET]
 
 
 def is_user_dataset(name: str) -> bool:
     return name not in DATASETS and name != NEW_DATASET
+
+
+TEXT_COLUMNS = ["line_item", "category", "component", "unit", "notes", "useful_life_printed",
+                "remaining_life_printed"]
+NUMBER_COLUMNS = ["quantity", "unit_cost", "cost_today", "useful_life", "years_left"]
+
+
+def normalize_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Give every known column the type its editor column expects. A text column
+    saved blank reads back from CSV as numbers (all NaN), which the editor rejects."""
+    df = df.copy()
+    for c in TEXT_COLUMNS:
+        if c in df.columns and df[c].dtype != object:
+            df[c] = df[c].astype("string")
+    for c in NUMBER_COLUMNS:
+        if c in df.columns:
+            df[c] = pd.to_numeric(df[c], errors="coerce")
+    return df
 
 
 def dataset_name_error(name: str) -> str | None:
@@ -144,6 +186,7 @@ def load_dataset(name: str) -> None:
     else:
         spec = _user_settings(name)
         df = pd.read_csv(user_dir() / f"{name}.csv", dtype={"line_item": str})
+    df = normalize_columns(df)
     for k in WIDGET_KEYS:
         ss[k] = spec[k]
     ss.components = df
@@ -172,10 +215,21 @@ def on_save() -> None:
 
 def on_delete() -> None:
     name = ss.dataset
-    delete_dataset(name)
-    ss.dataset = next(iter(DATASETS))
+    if name in DATASETS:
+        _write_hidden(hidden_builtins() + [name])
+        msg = f"Removed \"{name}\" from the list. Use Restore built-in datasets to bring it back."
+    else:
+        delete_dataset(name)
+        msg = f"Deleted \"{name}\"."
+    ss.dataset = dataset_options()[0]
     load_dataset(ss.dataset)
-    ss._flash = ("success", f"Deleted \"{name}\".")
+    ss._flash = ("success", msg)
+
+
+def on_restore_builtins() -> None:
+    names = hidden_builtins()
+    _write_hidden([])
+    ss._flash = ("success", "Restored: " + ", ".join(f"\"{n}\"" for n in names) + ".")
 
 
 def on_dataset_change() -> None:
@@ -189,7 +243,7 @@ def on_reset() -> None:
 def setup() -> None:
     """Run on every script run: state, styling, sidebar, current assumptions."""
     if "dataset" not in ss or ss.dataset not in dataset_options():
-        ss.dataset = next(iter(DATASETS))
+        ss.dataset = dataset_options()[0]
     if ss.get("loaded_dataset") != ss.dataset:
         load_dataset(ss.dataset)
 
@@ -477,7 +531,7 @@ def page_components() -> None:
 
 
 def save_section(errs: list[str]) -> None:
-    st.subheader("Save dataset")
+    st.subheader("Save or delete dataset")
     st.caption("Saves the component table and the sidebar assumptions to data/user/ on this computer. Saved "
                "datasets appear in the Dataset list next time you open the dashboard. The folder is excluded "
                "from git, so your data is never committed.")
@@ -488,13 +542,20 @@ def save_section(errs: list[str]) -> None:
     label = "Save changes" if is_user_dataset(ss.dataset) and ss.get("save_name", "").strip() == ss.dataset \
         else "Save as new dataset"
     c2.button(label, on_click=on_save, type="primary", width="stretch")
-    if is_user_dataset(ss.dataset):
+    if ss.dataset != NEW_DATASET:
         with c3.popover("Delete dataset", width="stretch"):
-            st.markdown(f"Delete **{ss.dataset}** and its saved file? This cannot be undone.")
+            if ss.dataset in DATASETS:
+                st.markdown(f"Remove **{ss.dataset}** from the Dataset list? It comes with the dashboard, so "
+                            "its file is kept and you can bring it back with **Restore built-in datasets**.")
+            else:
+                st.markdown(f"Delete **{ss.dataset}** and its saved file? This cannot be undone.")
             st.button("Yes, delete it", on_click=on_delete, key="confirm_delete")
     if errs:
         st.caption("You can save now and finish later; the plans are calculated once the input problems "
                    "above are fixed.")
+    hidden = hidden_builtins()
+    if hidden:
+        st.button(f"Restore built-in datasets ({len(hidden)} removed)", on_click=on_restore_builtins)
 
 
 # --------------------------------------------------------------------------

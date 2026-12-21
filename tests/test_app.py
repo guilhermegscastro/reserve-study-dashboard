@@ -102,3 +102,41 @@ def test_dataset_name_rules(name):
     import ui
 
     assert ui.dataset_name_error(name)
+
+
+def test_saved_dataset_with_blank_text_columns_reopens(user_folder):
+    """Regression: a text column saved blank reads back as numbers and broke the editor."""
+    import pandas as pd
+
+    import ui
+
+    df = pd.read_csv(ROOT / "tests" / "fixtures" / "harbor_view.csv")
+    df["category"] = None
+    df["unit"] = None
+    df["notes"] = None
+    ui.save_dataset("Blank Text Columns", df, ui.DEFAULT_SETTINGS)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.selectbox(key="dataset").set_value("Blank Text Columns").run()
+    assert not at.exception
+    for page in PAGES:
+        at.switch_page(page).run()
+        assert not at.exception, page
+
+
+def test_delete_and_restore_built_in_datasets(user_folder):
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    for name in DATASETS:
+        at.selectbox(key="dataset").set_value(name).run()
+        _button(at, "Yes, delete it").click().run()
+        assert not at.exception
+        assert name not in at.selectbox(key="dataset").options
+    # only "New dataset" is left, and the built-in files are untouched
+    import ui
+
+    assert at.selectbox(key="dataset").options == [ui.NEW_DATASET]
+    assert (ROOT / "data" / "components.csv").exists() and (ROOT / "tests" / "fixtures" / "harbor_view.csv").exists()
+
+    at2 = AppTest.from_file(APP, default_timeout=60).run()  # still removed after reopening
+    assert at2.selectbox(key="dataset").value == ui.NEW_DATASET and not at2.exception
+    _button(at2, "Restore built-in datasets (2 removed)").click().run()
+    assert at2.selectbox(key="dataset").options[:2] == DATASETS
