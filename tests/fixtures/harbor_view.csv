@@ -1,0 +1,10 @@
+component,quantity,unit,unit_cost,cost_today,useful_life,years_left,notes
+Roof membrane,18000,sq ft,9,162000,20,4,Invented test fixture
+Exterior paint,60000,sq ft,2.5,150000,8,3,Invented test fixture
+Windows and sliders,48,each,9000,432000,35,6,Invented test fixture
+Elevators,2,each,140000,280000,25,2,Invented test fixture
+Fire alarm,1,lump sum,90000,90000,20,7,Invented test fixture
+Plumbing risers,1,lump sum,350000,350000,50,14,Invented test fixture
+Electrical switchgear,1,lump sum,120000,120000,35,9,Invented test fixture
+Asphalt,30000,sq ft,4,120000,18,5,Invented test fixture
+Balcony waterproofing,48,each,5000,240000,25,10,Invented test fixture
