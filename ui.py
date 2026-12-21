@@ -259,16 +259,17 @@ def setup() -> None:
     .rs-sub {opacity: .72; margin: 0 0 .9rem 0; font-size: .95rem;}
     .rs-banner {border-left: 3px solid #8c8c8c; background: rgba(140,140,140,.10); padding: .55rem .85rem;
                 border-radius: 6px; font-size: .86rem; margin: 0 0 1.1rem 0; line-height: 1.45;}
-    .rs-tiles {display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px;
+    .rs-tiles {display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
                margin: .2rem 0 .6rem 0;}
-    .rs-tile {border: 1px solid rgba(140,140,140,.30); border-radius: 10px; padding: .75rem .9rem;
+    /* each tile is a size container: the value shrinks with the tile instead of wrapping */
+    .rs-tile {container-type: inline-size; min-width: 0;
+              border: 1px solid rgba(140,140,140,.30); border-radius: 10px; padding: .75rem .9rem;
               background: rgba(140,140,140,.05);}
     .rs-tile .lab {font-size: .78rem; opacity: .72;}
-    .rs-tile .val {font-size: 1.45rem; font-weight: 600; line-height: 1.3; margin-top: .15rem;
+    .rs-tile .val {font-size: min(1.45rem, 15cqi); white-space: nowrap; font-weight: 600; line-height: 1.3; margin-top: .15rem;
                    font-variant-numeric: tabular-nums;}
     .rs-tile .sub {font-size: .78rem; opacity: .65; margin-top: .1rem;}
     .rs-pass {color: #0a9a22;} .rs-fail {color: #dc3c3d;}
-    @media (max-width: 1000px) {.rs-tiles {grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr));}}
     </style>
     """,
         unsafe_allow_html=True,
