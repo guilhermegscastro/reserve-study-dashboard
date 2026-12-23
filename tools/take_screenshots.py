@@ -48,9 +48,11 @@ def main() -> None:
                 continue
             page.goto(f"{args.url}/{path}", wait_until="networkidle")
             page.wait_for_selector("[data-testid='stMainBlockContainer']", timeout=30_000)
-            if name not in ("components", "notes"):
+            if name == "components":
+                page.wait_for_selector("[data-testid='stDataFrame'] canvas", timeout=30_000)
+            elif name != "notes":
                 page.wait_for_selector(".js-plotly-plot", timeout=30_000)
-            page.wait_for_timeout(2500)
+            page.wait_for_timeout(5000)
             suffix = "" if args.scheme == "light" else "-dark"
             file = out / f"{name}{suffix}.png"
             page.screenshot(path=str(file))
