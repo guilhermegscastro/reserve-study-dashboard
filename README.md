@@ -6,6 +6,8 @@
 | **Funding goal** | **Compare** | **Notes** |
 | ![Funding goal page](docs/screenshots/funding-goal.png) | ![Compare page](docs/screenshots/compare.png) | ![Notes page](docs/screenshots/notes.png) |
 
+**Live demo:** _link goes here after the Streamlit Community Cloud deploy_ (opens on the featured case below).
+
 A Streamlit dashboard that models a condominium reserve fund over 30 years with the cash flow method.
 It solves the smallest year 1 contribution for three funding goals (baseline, safety cushion, and percent funded or full funding).
 The calculations sit in a small, tested Python engine, separate from the user interface.
@@ -15,13 +17,34 @@ The calculations sit in a small, tested Python engine, separate from the user in
 > association's budget, and it makes **no claim of compliance** with CAI's Reserve Study Standards or
 > with any statute (including Florida SIRS requirements).
 
+## Featured case: a 48-component condominium
+
+The dashboard opens on **Sample Waterfront Condominium**, a 48-component, 30-year inventory (about
+$6.2M of replacement cost today) that I transcribed from a *published sample reserve study* and checked
+against that report's printed yearly expenditure totals: all 31 years match within $1.
+The sample's unit costs are illustrative, so this is a modelling exercise, not a real association.
+
+Starting from the report's own inputs (starting balance $1,004,709, 3.3% inflation, 2.7% interest,
+contributions growing 3.3% a year, 30.5% funded today), the three plans give:
+
+| Plan | Target | Year 1 contribution | Total contributions, 30 yr | Tightest year |
+|---|---|---|---|---|
+| Baseline | balance >= $0 | $513,714 | $25.7M | Year 19 |
+| Safety cushion | balance >= $500,000 | $686,737 | $34.3M | Year 1 |
+| Funding goal | $0 until year 20, then 100% funded | $617,175 | $30.8M | Year 20 |
+
+What the case shows: the cushion plan is set entirely by year 1, which has $1.2M of spending, so it
+overfunds later years; baseline is set by the large projects around year 19; and a full funding goal
+sits between them. Each plan page charts reserve expenditures, recommended contributions and the
+year-end balance together, and each series can be switched on or off.
+
 ## What it is
 
 A reserve study has two parts: a **physical analysis**, which lists the common components with their
 current cost, useful life and remaining life, and a **financial analysis**, which projects the reserve
 fund and recommends contributions. This app covers the financial part:
 
-- **Components:** an editable inventory with global assumptions in the sidebar (starting balance,
+- **Components:** an editable inventory (enter quantity and unit cost and cost today is calculated, or type cost today directly) with global assumptions in the sidebar (starting balance,
   inflation, interest, contribution increase, study length, cushion, funding goal). Inputs are
   validated, with plain-language messages.
 - **Baseline:** the smallest year 1 contribution that keeps the year-end balance at or above $0.
@@ -85,7 +108,7 @@ only `T_y` changes:
 
 | Dataset | Description |
 |---|---|
-| **Sample Waterfront Condominium** (`data/components.csv`) | 48 components adapted from a *published sample* reserve study, whose unit costs are illustrative. The transcription was checked against the source's printed yearly expenditure totals: all 31 years match within $1. See [docs/data_source.md](docs/data_source.md). |
+| **Sample Waterfront Condominium** (`data/components.csv`), the featured case | 48 components adapted from a *published sample* reserve study, whose unit costs are illustrative. The transcription was checked against the source's printed yearly expenditure totals: all 31 years match within $1. See [docs/data_source.md](docs/data_source.md). |
 | **Harbor View Condominium** (`tests/fixtures/harbor_view.csv`) | An invented 9-component fixture used by the tests. |
 
 You can also start a **new dataset** from the Dataset list, enter components by hand (or paste them
@@ -107,6 +130,14 @@ The app opens at http://localhost:8501. Choose a dataset in the sidebar, edit co
 Components page, and switch pages from the top bar. Light and dark modes both work (Settings menu, top right); see the
 [dark mode screenshot](docs/screenshots/baseline-dark.png).
 
+## Deploying a public demo
+
+Streamlit Community Cloud runs the app straight from a public GitHub repository (`app.py`, with
+`requirements.txt`). Set the environment variable `RESERVE_PUBLIC=1` (in the app's Secrets, as
+`RESERVE_PUBLIC = "1"`). In that mode the app always lists the two built-in datasets, never reads or
+writes `data/user/`, and replaces the save section with a note, because visitors would share one disk.
+Locally, leave the variable unset and saving works as described above.
+
 ## Limits
 
 - **One year sets the whole plan.** With a single contribution growth rate, a tight early year (for example a
@@ -122,7 +153,7 @@ Components page, and switch pages from the top bar. Light and dark modes both wo
 python -m pytest
 ```
 
-76 tests:
+78 tests:
 
 - **Engine** (`tests/test_engine.py`), against the Harbor View fixture:
   - Total cost $1,944,000, FFB today $1,469,202 and 20.4% funded.

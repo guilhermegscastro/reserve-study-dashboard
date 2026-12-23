@@ -80,6 +80,8 @@ def _hidden_file() -> Path:
 
 
 def hidden_builtins() -> list[str]:
+    if PUBLIC_MODE:
+        return []
     p = _hidden_file()
     if not p.exists():
         return []
@@ -96,9 +98,15 @@ def _write_hidden(names: list[str]) -> None:
         p.unlink(missing_ok=True)
 
 
+# Set RESERVE_PUBLIC=1 on a shared deployment: nothing is written to or read from data/user/, because
+# visitors would share one disk. Edits still work in the session; they just can't be saved.
+PUBLIC_MODE = os.environ.get("RESERVE_PUBLIC", "").lower() in ("1", "true", "yes")
+
+
 def dataset_options() -> list[str]:
     hidden = hidden_builtins()
-    return [n for n in DATASETS if n not in hidden] + user_datasets() + [NEW_DATASET]
+    users = [] if PUBLIC_MODE else user_datasets()
+    return [n for n in DATASETS if n not in hidden] + users + [NEW_DATASET]
 
 
 def is_user_dataset(name: str) -> bool:
@@ -571,6 +579,10 @@ def page_components() -> None:
 
 
 def save_section(errs: list[str]) -> None:
+    if PUBLIC_MODE:
+        st.caption("This is a public demo, so datasets can't be saved here. Your edits last for this session; "
+                   "use Download table (CSV) to keep them, or run the app locally to save datasets.")
+        return
     st.subheader("Save or delete dataset")
     st.caption("Saves the component table and the sidebar assumptions to data/user/ on this computer. Saved "
                "datasets appear in the Dataset list next time you open the dashboard. The folder is excluded "

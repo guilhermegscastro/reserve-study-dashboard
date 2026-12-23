@@ -101,7 +101,7 @@ def balance_chart(
         _mark_year(fig, x.iloc[tightest_year], "Tightest year")
     fig.add_hline(y=0, line=dict(color=GRAY_LIGHT, width=1))
     _base_layout(fig, "Dollars ($)", x_title, height=400)
-    fig.update_yaxes(tickprefix="$", tickformat="~s")
+    fig.update_yaxes(tickformat="$~s")
     return fig
 
 
