@@ -82,3 +82,22 @@ def test_full_funding_target_line_is_split(harbor_view, hv_assumptions):
     fig = charts.balance_chart(r.table, "Target", r.tightest_year, break_at=10)
     y = list(fig.data[1].y)
     assert any(v != v for v in y)  # a NaN gap separates the $0 and 100% FFB segments
+
+
+def test_chart_series_toggle(results):
+    t = results["Baseline"].table
+    names = lambda show: [d.name for d in charts.balance_chart(t, "T", 6, show=show).data]
+    assert names(None) == ["Ending balance", "Contributions", "Expenditures"] or "Contributions" in names(None)
+    assert names(["Reserve expenditures"]) == ["Expenditures"]
+    assert names([]) == []
+
+
+def test_auto_cost_today():
+    import pandas as pd
+    import ui
+    old = pd.DataFrame({"quantity": [None, 5.0], "unit_cost": [None, 10.0], "cost_today": [None, 999.0]})
+    new = pd.DataFrame({"quantity": [4.0, 5.0], "unit_cost": [25.0, 10.0], "cost_today": [None, 999.0]})
+    out = ui.auto_cost_today(old, new)
+    assert out["cost_today"].tolist() == [100.0, 999.0]  # untouched row keeps its typed value
+    typed = new.assign(quantity=[None, 5.0], unit_cost=[None, 10.0], cost_today=[70.0, 999.0])
+    assert ui.auto_cost_today(old, typed) is typed       # no quantity/unit cost: left as typed

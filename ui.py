@@ -483,6 +483,32 @@ COLUMN_LABELS = {
 }
 
 
+def auto_cost_today(old: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
+    """Cost today = quantity x unit cost, for rows where either of them was just edited and both are filled.
+    Rows with only Cost today typed in are left alone, as are untouched rows."""
+    if not {"quantity", "unit_cost", "cost_today"} <= set(new.columns) or not {"quantity", "unit_cost"} <= set(old.columns):
+        return new
+    q = pd.to_numeric(new["quantity"], errors="coerce")
+    u = pd.to_numeric(new["unit_cost"], errors="coerce")
+    n_old = len(old)
+    if len(new) < n_old:
+        return new  # rows deleted: nothing was edited in place
+    oq = pd.to_numeric(old["quantity"], errors="coerce").reindex(new.index)
+    ou = pd.to_numeric(old["unit_cost"], errors="coerce").reindex(new.index)
+    changed = ~((q == oq) | (q.isna() & oq.isna())) | ~((u == ou) | (u.isna() & ou.isna()))
+    target = changed & q.notna() & u.notna()
+    if not target.any():
+        return new
+    calc = (q * u).round(2)
+    cur = pd.to_numeric(new["cost_today"], errors="coerce")
+    target &= ~((cur - calc).abs() < 0.005)
+    if not target.any():
+        return new
+    out = new.copy()
+    out.loc[target, "cost_today"] = calc[target]
+    return out
+
+
 def page_components() -> None:
     A, TARGETS = current()
     header("Components", "The component inventory and the global assumptions every plan shares. Edit any cell; "
@@ -506,7 +532,13 @@ def page_components() -> None:
         column_config={c: v for c, v in COLUMN_LABELS.items() if c in ss.editor_base.columns},
         column_order=[c for c in COLUMN_LABELS if c in ss.editor_base.columns],
     )
-    ss.components = edited.reset_index(drop=True)
+    edited = edited.reset_index(drop=True)
+    filled = auto_cost_today(ss.components, edited)
+    ss.components = filled
+    if filled is not edited:  # Cost today was filled in: show it in the table
+        ss.editor_base = filled
+        ss.editor_version += 1
+        st.rerun()
 
     errs = input_errors()
     with summary:
@@ -529,8 +561,9 @@ def page_components() -> None:
                 ("Percent funded today", pct(today["percent_funded_today"]), "starting balance / FFB", None),
                 ("Input check", "Passed", "lives whole, years left within life", "rs-pass"),
             ])
-    st.caption("The model uses Cost today, Useful life and Years left. Quantity and unit cost are kept for "
-               "reference (CAI guide p.8 requires measurements to be disclosed). Years left = 0 means the "
+    st.caption("The model uses Cost today, Useful life and Years left. Enter Quantity and Unit cost and Cost today "
+               "is calculated for you (quantity x unit cost); or leave them blank and type Cost today directly "
+               "(CAI guide p.8 requires measurements to be disclosed). Years left = 0 means the "
                "component was replaced in year 0 and is already paid from the starting balance.")
     st.download_button("Download table (CSV)", ss.components.to_csv(index=False).encode(), "components.csv",
                        "text/csv", on_click="ignore")
@@ -609,12 +642,16 @@ def plan_page(key: str) -> None:
 
     target_name = {"baseline": "Target: $0", "cushion": f"Target: {money(t.cushion)}",
                    "threshold": f"Target: {t.min_percent:.0%} of FFB", "full": "Target: $0, then 100% of FFB"}[t.kind]
-    st.subheader("Reserve balance at year end ($)")
+    st.subheader("Reserve balance, contributions and expenditures ($)")
+    shown = st.pills("Show on chart", charts.SERIES, selection_mode="multi", default=charts.SERIES,
+                     key=f"series_{key}")
     st.plotly_chart(
         charts.balance_chart(tab, target_name, res.tightest_year,
-                             break_at=t.full_funding_year if t.kind == "full" else None),
+                             break_at=t.full_funding_year if t.kind == "full" else None, show=shown),
         width="stretch", theme="streamlit",
     )
+    if not shown:
+        st.caption("Pick at least one series above to draw the chart.")
 
     st.subheader("Percent funded at year end (%)")
     if t.kind == "threshold":

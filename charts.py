@@ -20,6 +20,11 @@ PLAN_COLORS = ["#257de0", "#f47230", "#00b894"]
 FONT = "system-ui, -apple-system, 'Segoe UI', sans-serif"
 
 
+SERIES = ["Reserve balance", "Recommended contributions", "Reserve expenditures"]
+GREEN = "#2e9e5b"
+RED = "#c0392b"
+
+
 def x_values(table: pd.DataFrame) -> tuple[pd.Series, str]:
     if "calendar_year" in table.columns:
         return table["calendar_year"], "Fiscal year (year-end)"
@@ -49,20 +54,24 @@ def _mark_year(fig: go.Figure, x, text: str) -> None:
 
 
 def balance_chart(
-    table: pd.DataFrame, target_label: str, tightest_year: int | None, break_at: int | None = None
+    table: pd.DataFrame, target_label: str, tightest_year: int | None, break_at: int | None = None,
+    show: list[str] | None = None,
 ) -> go.Figure:
     """break_at: first year of a new target regime (full funding); the dashed
-    target line is split there instead of drawing a false diagonal."""
+    target line is split there instead of drawing a false diagonal.
+    show: which of SERIES to draw (default all); spending is drawn below zero."""
+    show = SERIES if show is None else show
     x, x_title = x_values(table)
     fig = go.Figure()
-    fig.add_trace(
-        go.Scatter(
-            x=x, y=table["ending_balance"], name="Ending balance", mode="lines+markers",
-            line=dict(color=BLUE, width=2.5), marker=dict(size=5, color=BLUE),
-            hovertemplate="$%{y:,.0f}",
+    if "Reserve balance" in show:
+        fig.add_trace(
+            go.Scatter(
+                x=x, y=table["ending_balance"], name="Ending balance", mode="lines+markers",
+                line=dict(color=BLUE, width=2.5), marker=dict(size=5, color=BLUE),
+                hovertemplate="$%{y:,.0f}",
+            )
         )
-    )
-    if "target_balance" in table.columns:
+    if "Reserve balance" in show and "target_balance" in table.columns:
         tx = x.to_numpy(dtype=float)[1:]
         ty = table["target_balance"].to_numpy(dtype=float)[1:]
         if break_at is not None and 1 < break_at < len(table):
@@ -76,10 +85,22 @@ def balance_chart(
                 hovertemplate="$%{y:,.0f}",
             )
         )
-    if tightest_year is not None:
+    bars = table.iloc[1:]
+    if "Recommended contributions" in show:
+        fig.add_trace(go.Bar(
+            x=x.iloc[1:], y=bars["contribution"], name="Contributions", marker=dict(color=GREEN, line=dict(width=0)),
+            opacity=0.85, hovertemplate="$%{y:,.0f}",
+        ))
+    if "Reserve expenditures" in show:
+        fig.add_trace(go.Bar(
+            x=x.iloc[1:], y=-bars["spending"], name="Expenditures", marker=dict(color=RED, line=dict(width=0)),
+            opacity=0.85, hovertemplate="-$%{customdata:,.0f}", customdata=bars["spending"],
+        ))
+    fig.update_layout(barmode="relative", bargap=0.2)
+    if tightest_year is not None and "Reserve balance" in show:
         _mark_year(fig, x.iloc[tightest_year], "Tightest year")
     fig.add_hline(y=0, line=dict(color=GRAY_LIGHT, width=1))
-    _base_layout(fig, "Reserve balance ($)", x_title)
+    _base_layout(fig, "Dollars ($)", x_title, height=400)
     fig.update_yaxes(tickprefix="$", tickformat="~s")
     return fig
 
