@@ -1,6 +1,6 @@
 # Reserve Study Dashboard
 
-**Live demo:** _link goes here after the deploy_
+**Live demo:** [reserve-study-dashboard on Streamlit Cloud](https://reserve-study-dashboard-mqr28qkg7mxtc3gslvcdkr.streamlit.app/) (if it shows a sleeping page, click the wake-up button and give it a few seconds)
 
 A Streamlit dashboard that models a condominium reserve fund over 30 years. For three funding goals
 it solves the **smallest year 1 contribution** that keeps the reserve healthy in every year, with a
