@@ -46,4 +46,3 @@ line_item,category,component,quantity,unit,unit_cost,cost_today,useful_life,year
 8.100,Marina,"Bulkhead, Inspections and Capital Repairs",315,Linear Feet,159.0,50085,20,6,to 15,6,life = schedule interval 20 (printed 'to 15')
 8.800,Marina,"Light Fixtures, Concrete Bollards",14,Each,700.0,9800,35,21,to 35,21,life = printed upper limit 35 (approved 2026-12-21)
 8.950,Marina,"Pavers, Masonry",2520,Square Feet,7.0,17640,20,11,10 to 15,11,life 20 chosen (printed 10 to 15 would add a year-26 event the report does not show); fits the report schedule (approved 2026-12-21)
-9.000,Study,"Reserve Study Update with Site Visit, Partial",1,Allowance,4100.0,4100,30,2,2,2 to 30+,"printed life 2 but the report schedules one event in 30 years; life set to 30 to match (approved 2026-12-21); line number not printed, 9.000 assigned"

@@ -25,10 +25,10 @@ ROOT = Path(__file__).resolve().parent
 DATASETS = {
     "Sample Waterfront Condominium": dict(
         path=ROOT / "data" / "components.csv",
-        source="48 components adapted from a published sample reserve study (see docs/data_source.md).",
-        starting_balance=1_004_709, inflation=3.3, interest=2.7, contribution_increase=3.3,
-        years=30, first_year=2026, cushion=500_000, goal_type="Full funding by a target year",
-        min_percent=30.0, full_funding_year=20,
+        source="47 components adapted from a published sample reserve study (see docs/data_source.md).",
+        starting_balance=1_000_000, inflation=3.3, interest=2.7, contribution_increase=3.3,
+        years=30, first_year=2026, cushion=50_000, goal_type="Full funding by a target year",
+        min_percent=30.0, full_funding_year=30,
     ),
     "Harbor View Condominium (invented test fixture)": dict(
         path=ROOT / "tests" / "fixtures" / "harbor_view.csv",

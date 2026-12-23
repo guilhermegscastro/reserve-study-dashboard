@@ -246,7 +246,7 @@ def test_full_funding_year_must_be_in_range(harbor_view, hv_assumptions):
 def test_project_components_csv_is_valid():
     df = pd.read_csv(ROOT / "data" / "components.csv")
     assert engine.validate_components(df) == []
-    assert len(df) == 48
+    assert len(df) == 47
 
 
 @pytest.mark.parametrize("target", [
