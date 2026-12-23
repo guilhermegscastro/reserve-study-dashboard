@@ -59,8 +59,3 @@ streamlit run app.py
 ```
 
 Opens at http://localhost:8501.
-
-## About
-
-Built as a portfolio project by a civil engineer (EIT track) moving into property condition
-assessments and reserve studies.
